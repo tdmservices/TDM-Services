@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { Locale } from "@/lib/types";
 import { href, isRtl, localePrefix } from "@/lib/i18n";
 import { site } from "@/lib/site";
@@ -45,7 +45,13 @@ export async function sitePageMetadata(locale: Locale, rawSlug: string): Promise
 export async function SitePageView({ locale, slug: rawSlug }: { locale: Locale; slug: string }) {
   const slug = normalize(rawSlug);
   const page = await getSitePage(locale, slug);
-  if (!page) notFound();
+  if (!page) {
+    // The page exists, just not in this language: the language switcher on the
+    // version that does exist points here. Send the visitor to this language's
+    // home page instead of a "not found" page.
+    if ((await getSitePageLocales(slug)).length > 0) redirect(href(locale, "/"));
+    notFound();
+  }
 
   const t = ui[locale];
   const content = cleanHtml(page.html);
