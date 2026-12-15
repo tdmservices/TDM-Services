@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { asset } from "@/lib/asset-manifest";
 import type { BlogPost, Locale } from "@/lib/types";
 import { href, isRtl, localePrefix } from "@/lib/i18n";
 import { site } from "@/lib/site";
-import { getBlogPost, getBlogPosts } from "@/content/db";
+import { getBlogLocales, getBlogPost, getBlogPosts } from "@/content/db";
 import { ui } from "@/content/ui";
 import { getAuthor } from "@/content/authors";
 import { getWidgetPlay } from "@/content/play";
@@ -298,7 +298,11 @@ export async function BlogPostView({ locale, slug }: { locale: Locale; slug: str
   const t = ui[locale];
   const b = t.blogPage;
   const p = await getBlogPost(locale, slug);
-  if (!p) notFound();
+  if (!p) {
+    // Written in another language only: go to this language's blog instead of "not found".
+    if ((await getBlogLocales(slug)).length > 0) redirect(href(locale, "/blog/"));
+    notFound();
+  }
 
   const minutes = readMinutes(p);
   const others = (await getBlogPosts(locale)).filter((x) => x.slug !== p.slug).slice(0, 3);
